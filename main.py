@@ -1,26 +1,13 @@
 import telebot
 import os
 from dotenv import load_dotenv
-import requests
+import re
+from downloadUrl import download
 
 load_dotenv()
 API_TOKEN = os.environ.get("API_TOKEN")
 
 bot = telebot.TeleBot(API_TOKEN)
-
-DOWNLOAD_DIR = "downloads/"
-if not os.path.exists("downloads"):
-    os.makedirs("downloads")
-
-def download_file(url):
-    local_filename = url.split('/')[-1]
-    file_path = DOWNLOAD_DIR + local_filename
-    with requests.get(url, stream=True) as r:
-        r.raise_for_status()
-        with open(file_path, 'wb') as f:
-            for chunk in r.iter_content(chunk_size=8192):
-                f.write(chunk)
-    return file_path
 
 @bot.message_handler(commands=["start", "help"])
 def start(message):
@@ -28,17 +15,33 @@ def start(message):
     bot.reply_to(message,f"""درود {first_name} جان👋
 خوش اومدی به این ربات❤
 لینک مورد نظرت رو بفرست تا من برات دانلود کنم...""")
+    
 
-@bot.message_handler(func= lambda message : True)
+pattern = re.compile(r"https?:\/\/[^\s]+\.(zip|rar|7z|exe|msi|apk|iso|pdf|mp3|mp4|mkv|avi|tar|gz|jpg|jpeg|png|webp|gif|bmp|svg)(\?[^\s]+)?")
+
+limit = 10 * 1024 * 1024
+
+@bot.message_handler(func= lambda message : pattern.fullmatch(message.text))
 def download_url(message):
     url = message.text
     try:
-        file_path = download_file(url)
+        file_path = download(url,limit)
+        bot.send_chat_action(message.chat.id,"upload_document")
         bot.send_document(chat_id = message.chat.id, reply_to_message_id = message.id,
         document=open(file_path, "rb"), caption= url.split('/')[-1])
         os.remove(file_path)
         bot.reply_to(message, "فایل با موفقیت ارسال شد!")
-    except:
-        bot.reply_to(message, text="problem downloading the requested file")
+    except Exception as e :
+        bot.send_message(message.chat.id,e)
+
+@bot.message_handler(func= lambda message : True)
+def invalid_url(message):
+    bot.send_message(message.chat.id,"لینک نامعتبر")
 
 bot.infinity_polling()
+
+
+# limit size
+# layouts
+# check validation of url
+# show speed and percent
