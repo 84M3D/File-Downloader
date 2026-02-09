@@ -16,8 +16,14 @@ def start(message):
 خوش اومدی به این ربات❤
 لینک مورد نظرت رو بفرست تا من برات دانلود کنم...""")
     
-
-pattern = re.compile(r"https?:\/\/[^\s]+\.(zip|rar|7z|exe|msi|apk|iso|pdf|mp3|mp4|mkv|avi|tar|gz|jpg|jpeg|png|webp|gif|bmp|svg)(\?[^\s]+)?")
+pattern = re.compile(
+    r'https?://'
+    r'(?:[-\w.]|(?:%[\da-fA-F]{2}))+'
+    r'(?:/[-\w.%?=&;@!*\'(),~:/]*)+'
+    r'(?:\?[-\w.%&;=@]*)?'
+    r'(?:#\S*)?',  
+    re.IGNORECASE
+)
 
 limit = 10 * 1024 * 1024
 
@@ -26,9 +32,12 @@ def download_url(message):
     url = message.text
     try:
         file_path = download(url,limit)
-        bot.send_chat_action(message.chat.id,"upload_document")
-        bot.send_document(chat_id = message.chat.id, reply_to_message_id = message.id,
-        document=open(file_path, "rb"), caption= url.split('/')[-1])
+        bot.send_chat_action(message.chat.id,"upload_document",timeout=30)
+
+        with open(file_path, "rb") as file :
+            bot.send_document(chat_id = message.chat.id, reply_to_message_id = message.id,
+            document=file, caption= os.path.basename(file_path))
+
         os.remove(file_path)
         bot.reply_to(message, "فایل با موفقیت ارسال شد!")
     except Exception as e :
@@ -39,9 +48,3 @@ def invalid_url(message):
     bot.send_message(message.chat.id,"لینک نامعتبر")
 
 bot.infinity_polling()
-
-
-# limit size
-# layouts
-# check validation of url
-# show speed and percent
